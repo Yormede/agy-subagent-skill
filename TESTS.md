@@ -1,0 +1,38 @@
+# Rapport de tests — agy 1.5.25, Windows 11 (PowerShell 5.1), 08/12/2026
+
+Compte Google personnel. Quotas au départ : Gemini 97 % hebdo / 100 % 5 h ; Claude-GPT 40 % hebdo / 80 % 5 h.
+Appels volontairement courts pour économiser le quota.
+
+| # | Test | Commande (résumé) | Résultat |
+|---|---|---|---|
+| 1 | Texte simple | `-p` + `gemini-4-neon-low` | OK, 6,6 s |
+| 2 | Sortie JSON | `--output-format json`, `gemini-4-hydrogen-low` | OK (`conversation_id`, `status`, `response`, `usage`) |
+| 3 | Schéma JSON inline | `--json-schema '{...}'` | Échec : PS 5.1 casse les guillemets |
+| 3b | Schéma JSON fichier | `--json-schema schema.json`, `gemini-4-carbon-low` | OK, `structured_output` = `{capitale: Paris, population_millions: 68.4}` |
+| 4 | Streaming | `--output-format stream-json` | OK : événements `init`, `step_update`, `result` |
+| 5 | Prompt via stdin | `'...' \| agy` | OK |
+| 6 | Reprise par ID | `-r <conversation_id>` | OK, mémoire conservée |
+| 7 | Reprise dernière | `-c` | OK |
+| 8 | Prompt avec guillemets en `-p` | | Échec `unexpected argument` (exit 2) → passer par stdin |
+| 8b | Écrire + exécuter | stdin, `gemini-4-neon-medium` | OK, `hello.py` créé et exécuté |
+| 9 | Mode plan | `--mode plan` | OK, aucun fichier écrit, plan dans `brain/<id>/` |
+| 10 | Sandbox | `--sandbox` | OK, commandes locales OK, réseau bloqué (curl 000) |
+| 11 | Effort + modèle suffixé | `--model gemini-4-hydrogen-medium --effort low` | Erreur de conflit |
+| 11b | Effort + modèle de base | `--model gemini-4-hydrogen --effort low` + recherche web | OK, réponse sourcée |
+| 11c | Effort sans modèle | défaut Orchestrator | Erreur : effort non supporté |
+| 12 | Claude Sonnet 5.5 | `claude-sonnet-5-5-low` | OK |
+| 13 | Orchestrator | `gemini-pro-orchestrator-neon` | OK |
+| 14 | Dossier additionnel | `--add-dir` | OK |
+| 15 | Multi-tours stdin | `--input-format stream-json` | OK avec `{"event":"user","message":{"role":"user","content":"..."}}` et UTF-8 sans BOM |
+| 16 | Sous-agent | `invoke_subagent` | OK (sous-agent de type research) |
+| 17 | Accents | stdin UTF-8 | OK |
+| 18 | Image | « génère cercle.png » | OK, PNG créé |
+| 19 | Claude Opus 5.5 | `claude-opus-5-5-low` | OK |
+| 20 | Modèle inconnu | `--model gemini-9-foo` | exit 1, liste des modèles valides |
+| 21 | Timeout | `--print-timeout 3s` | exit 3, `finished_reason: print_timeout` |
+| 22 | `--mode` et permissions | accept-edits / auto / plan | `permission_mode` reste `always-proceed` (réglage utilisateur) |
+| 23 | `--settings` toolPermission | `request-review` accepté, `ask`/autres refusés | En mode `-p`, les outils s'exécutent quand même |
+
+Non testé volontairement : `--dangerously-skip-permissions` (inutile vu les réglages),
+`remote-control start` (expose la machine), installation de plugins/MCP (modifie la config),
+génération en masse (quota).
