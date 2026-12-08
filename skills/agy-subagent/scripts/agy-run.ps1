@@ -7,6 +7,8 @@
     PowerShell 5.1 et l'erreur "\ufeff" de --input-format stream-json).
   - Sortie JSON (conversation_id, status, response, usage) pour un parsing fiable.
   - Vérifie le quota avant de lancer (agy usage) et refuse si le quota visé est épuisé.
+  - Code de sortie 4 si agy a refusé des actions faute de permission (champ denied_actions),
+    car agy lui-même renvoie alors SUCCESS et 0.
 
 .EXAMPLE
   .\agy-run.ps1 -Prompt "Analyse ce dépôt et liste les risques de sécurité" -Model gemini-4-neon-medium -Cwd C:\code\projet
@@ -26,6 +28,7 @@ param(
   [ValidateSet('', 'plan', 'accept-edits', 'auto')][string]$Mode = '',
   [switch]$Sandbox,               # terminal restreint, pas de réseau
   [string]$JsonSchema,            # chemin d'un fichier .json (pas de JSON inline sous PS 5.1)
+  [string]$Settings,              # chemin d'un fichier de réglages pour cette session (ex. permissions.allow)
   [string]$Timeout = '300s',
   [switch]$Raw,                   # renvoie le JSON brut d'agy au lieu de la seule réponse
   [switch]$SkipQuotaCheck
@@ -57,6 +60,7 @@ if ($Resume)     { $agyArgs += @('--conversation', $Resume) }
 if ($Mode)       { $agyArgs += @('--mode', $Mode) }
 if ($Sandbox)    { $agyArgs += '--sandbox' }
 if ($JsonSchema) { $agyArgs += @('--json-schema', (Resolve-Path $JsonSchema).Path) }
+if ($Settings)   { $agyArgs += @('--settings', (Resolve-Path $Settings).Path) }
 foreach ($d in $AddDir) { $agyArgs += @('--add-dir', $d) }
 
 Push-Location $Cwd
@@ -74,6 +78,13 @@ $r = $jsonLine | ConvertFrom-Json
 if ($r.status -ne 'SUCCESS') {
   [Console]::Error.WriteLine(("agy {0} ({1}) : {2}" -f $r.status, $r.finished_reason, $r.error))
   exit ($(if ($code) { $code } else { 1 }))
+}
+# Refus silencieux : status SUCCESS et code 0, mais une action a été bloquée faute de permission.
+if ($r.denied_actions) {
+  $list = ($r.denied_actions | ForEach-Object { "$($_.action) ($($_.display_name))" }) -join ', '
+  [Console]::Error.WriteLine("agy : actions refusées faute de permission : $list. Ajouter une règle permissions.allow via -Settings, ou changer de -Mode.")
+  if ($r.response) { $r.response.TrimEnd() }
+  exit 4
 }
 if ($r.structured_output) { $r.structured_output | ConvertTo-Json -Depth 20 } else { $r.response.TrimEnd() }
 [Console]::Error.WriteLine(("[agy conversation_id={0} model={1} tokens={2} {3:N1}s]" -f $r.conversation_id, $Model, $r.usage.total_tokens, $r.duration_seconds))

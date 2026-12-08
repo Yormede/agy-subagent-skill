@@ -47,6 +47,15 @@ Appels volontairement courts pour économiser le quota.
 | U5 | `.antigravityignore` sur un projet Node avec `.gitignore` | 6,5 s sans, 7,3 s avec : pas de gain mesurable sur un appel court |
 | U6 | Durée d'un appel court | 4 à 13 s observés (pas 15 à 60 s) |
 
+## Troisième série : audit contre la doc officielle (08/12/2026)
+
+| # | Point de la doc | Résultat |
+|---|---|---|
+| V1 | Règles `permissions.allow`/`deny` par `--settings`, regex pleine ligne sous Windows | OK : `hostname` autorisé, `whoami` refusé par la règle |
+| V2 | `--json-schema integer` (type nu, annoncé par la doc) | Refusé en 1.5.25 (`schema is not valid JSON`) |
+| V3 | Refus silencieux en headless | `status: SUCCESS`, exit 0, `response` vide, champ `denied_actions` rempli, explication sur stderr |
+| V4 | `agy-run.ps1` sur un refus silencieux | Code 4 et message clair (voir script) |
+
 Non testé volontairement : `--dangerously-skip-permissions` (inutile vu les réglages),
 `remote-control start` (expose la machine), installation de plugins/MCP (modifie la config),
 génération en masse (quota).

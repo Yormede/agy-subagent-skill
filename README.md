@@ -16,6 +16,17 @@ git clone https://github.com/Yormede/agy-subagent-skill
 Copy-Item -Recurse agy-subagent-skill\skills\agy-subagent $env:USERPROFILE\.claude\skills\
 ```
 
+## Comment le skill est utilisé
+
+Le skill ne s'exécute pas tout seul : c'est un mode d'emploi que Claude charge quand la demande
+correspond à sa description (déléguer à agy, « demande à Gemini », deuxième avis, audit…).
+Claude lance alors `agy` sur le PC où il est installé, dans le dossier du projet, lit le JSON
+rendu, vérifie le travail et le présente en disant ce qu'agy a fait.
+
+- **Claude Code sur le PC** : copier `skills/agy-subagent` dans `~/.claude/skills/`.
+- **claude.ai, Cowork, projets** : enregistrer le skill depuis la carte proposée ; Claude appelle
+  agy à travers l'outil shell du PC connecté.
+
 ## Conditions d'utilisation
 
 Conçu pour rester dans la Section 6 des conditions d'Antigravity (révision de décembre 2026) :
