@@ -1,6 +1,6 @@
 ---
 name: agy-subagent
-description: Déléguer une tâche complète au sous-agent Google Antigravity (CLI agy, compte Google d'Ahmi) avec Gemini 4 Neon/Hydrogen/Carbon, les Orchestrators ou Claude Opus/Sonnet 5.5, en mode headless et dans le respect des conditions d'Antigravity.
+description: Déléguer une tâche complète au sous-agent Google Antigravity (CLI agy) avec Gemini 4 Neon/Hydrogen/Carbon ou Opus/Sonnet 5.5, en headless et dans le respect des conditions.
 ---
 
 # Sous-agent Google Antigravity (`agy`)
@@ -9,6 +9,7 @@ description: Déléguer une tâche complète au sous-agent Google Antigravity (C
 (`C:\Users\Ahmi\AppData\Local\agy\bin\agy.exe`, v1.5.25+) et connectée à son compte Google.
 C'est un **agent complet** (fichiers, terminal, web, navigateur, sous-agents, images) :
 on lui confie une tâche entière, il la fait dans un dossier et rend un résultat.
+Dépôt : https://github.com/Yormede/agy-subagent-skill (script `agy-run.ps1`, rapport de tests).
 
 ## Quand l'utiliser
 
@@ -79,7 +80,8 @@ Tâche complète, contexte, contraintes, et format de rendu attendu.
 '@ | & agy.exe --model gemini-4-neon-medium --output-format json --print-timeout 300s 2>&1
 ```
 
-Ou le script fourni `scripts/agy-run.ps1` (vérifie le quota, gère l'encodage, renvoie la réponse) :
+Ou le script `C:\Users\Ahmi\Documents\agy-subagent-skill\skills\agy-subagent\scripts\agy-run.ps1`
+(vérifie le quota, gère l'encodage, renvoie la réponse ; l'ID de conversation part sur stderr) :
 ```powershell
 .\agy-run.ps1 -Prompt "..." -Model gemini-4-hydrogen-high -Cwd C:\projet -Timeout 600s
 .\agy-run.ps1 -PromptFile tache.md -JsonSchema schema.json -Model gemini-4-carbon-low
@@ -94,6 +96,7 @@ Ou le script fourni `scripts/agy-run.ps1` (vérifie le quota, gère l'encodage, 
 - **`--json-schema`** : donner un **chemin de fichier** ; le JSON inline est cassé par PS 5.1.
 - Les messages de progression d'agy partent sur stderr : PowerShell les affiche comme
   `NativeCommandError` ; ce n'est pas une erreur, se fier au code de sortie et au JSON.
+  Ne pas lancer agy sous `$ErrorActionPreference='Stop'` (la moindre ligne stderr lève une exception).
 - Le MCP shell coupe à ~140 s d'attente côté appareil : pour plus long, `start_job` + `job_status`.
 
 ## Options utiles (toutes testées)
