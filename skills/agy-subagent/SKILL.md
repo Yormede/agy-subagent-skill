@@ -123,7 +123,7 @@ invalide, 3 timeout.
 l'agent **écrit des fichiers et lance des commandes sans demander**, même avec `request-review`.
 Donc : toujours fixer le dossier de travail, utiliser `--mode plan` pour une analyse sans
 modification, `--sandbox` pour isoler le réseau, et ne jamais le lancer dans un dossier sensible
-(`~/.secrets`, `~/.ssh`, racine du disque) sans raison.
+(dossiers de clés ou d'identifiants, `~/.ssh`, racine du disque) sans raison.
 
 ## Capacités vérifiées (08/12/2026)
 
