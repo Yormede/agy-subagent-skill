@@ -1,6 +1,6 @@
 ---
 name: agy-subagent
-description: Déléguer une tâche complète (audit, recherche, code, deuxième avis, image) au sous-agent Google Antigravity, la CLI agy du compte Google d'Ahmi (Gemini 4 Neon/Hydrogen/Carbon, Opus/Sonnet 5.5), en headless et dans le respect des conditions. À utiliser aussi quand Ahmi dit « demande à agy », « fais-le faire par Gemini » ou « Antigravity ».
+description: Déléguer une tâche au sous-agent Google Antigravity (CLI agy, quota Google d'Ahmi : Gemini 4, Opus/Sonnet 5.5) pour économiser le quota Claude. À utiliser seulement quand Ahmi cite agy, Antigravity ou Gemini ; s'il parle de sous-agents sans les citer, lui demander d'abord s'il veut passer par agy.
 ---
 
 # Sous-agent Google Antigravity (`agy`)
@@ -12,15 +12,20 @@ confie une tâche entière dans un dossier, il la fait et rend un résultat que 
 Dépôt : https://github.com/Yormede/agy-subagent-skill (script `agy-run.ps1`, rapport de tests).
 Doc officielle : https://antigravity.google/docs/cli/headless · conditions : https://antigravity.google/terms
 
-## Quand déléguer
+## Quand l'utiliser (règle d'Ahmi)
 
-- **Deuxième avis indépendant** : relecture de code, audit de sécurité, critique d'un plan.
-- **Sous-tâche autonome en parallèle** : recherche web sourcée, prototype, tests, refactor isolé.
-- **Économiser le quota Claude** sur une tâche longue : le quota Gemini est séparé et large.
-- **Ce qu'agy fait seul** : image, navigation web avec captures, ses propres sous-agents.
+But : économiser le quota Claude en faisant faire le travail par agy sur le quota Google d'Ahmi.
 
-Ne pas déléguer : une question à laquelle tu réponds toi-même en une ligne, une étape de ton
-propre raisonnement, ou une tâche qui demande des secrets d'Ahmi.
+- **Uniquement si Ahmi cite agy**, Antigravity ou Gemini (« demande à agy », « fais-le faire
+  par Gemini », « passe par Antigravity »). Alors déléguer sans redemander.
+- **S'il parle de sous-agents sans citer agy** (« lance un sous-agent », « délègue ça »,
+  « en parallèle »), **lui demander d'abord** en une phrase s'il veut passer par agy (quota
+  Google) ou par les sous-agents de Claude. Ne pas lancer agy sans sa réponse.
+- **Sinon, ne jamais lancer agy de toi-même**, même si une tâche s'y prêterait.
+
+Tâches qui s'y prêtent une fois qu'Ahmi l'a demandé : deuxième avis ou audit indépendant,
+recherche web sourcée, prototype, tests, refactor isolé, image, navigation web avec captures.
+Ne pas confier à agy une étape de ton propre raisonnement ni une tâche qui demande ses secrets.
 
 ## Règles (conditions Antigravity, Section 6, révisée déc. 2026)
 
