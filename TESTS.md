@@ -33,6 +33,20 @@ Appels volontairement courts pour économiser le quota.
 | 22 | `--mode` et permissions | accept-edits / auto / plan | `permission_mode` reste `always-proceed` (réglage utilisateur) |
 | 23 | `--settings` toolPermission | `request-review` accepté, `ask`/autres refusés | En mode `-p`, les outils s'exécutent quand même |
 
+## Deuxième série : consignes du .md d'Ahmi (08/12/2026, soir)
+
+| # | Consigne testée | Résultat |
+|---|---|---|
+| U0 | `--print-timeout 180` (sans unité) | Refusé : `missing unit in duration` (exit 2). Il faut `180s` |
+| U1 | `@src/cfg.ts` dans le prompt + `.agents/AGENTS.md` à la racine | OK : fichier lu, règle d'AGENTS.md appliquée automatiquement |
+| U2 | `--model gemini-4-neon --effort low` | OK (effort accepté avec un ID sans suffixe) |
+| U3a | Réglage strict, sans `--mode` | Fichier écrit et commande lancée |
+| U3b | Réglage strict, `--mode accept-edits` | Fichier écrit, commande refusée automatiquement (« headless mode cannot prompt ») |
+| U3c | Réglage strict, `--mode plan` | Rien d'écrit ni lancé, plan produit |
+| U4 | Réglage strict, `accept-edits` + `--dangerously-skip-permissions` | Commande lancée |
+| U5 | `.antigravityignore` sur un projet Node avec `.gitignore` | 6,5 s sans, 7,3 s avec : pas de gain mesurable sur un appel court |
+| U6 | Durée d'un appel court | 4 à 13 s observés (pas 15 à 60 s) |
+
 Non testé volontairement : `--dangerously-skip-permissions` (inutile vu les réglages),
 `remote-control start` (expose la machine), installation de plugins/MCP (modifie la config),
 génération en masse (quota).

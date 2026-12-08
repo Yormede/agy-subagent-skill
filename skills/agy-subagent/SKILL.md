@@ -67,6 +67,57 @@ Vérifier avant une grosse tâche. Préférer Gemini (quota large) ; réserver O
 cas où c'est utile. Attention : les réglages d'Ahmi ont `useG1Credits: true`, donc au-delà du quota
 des crédits Google One peuvent être consommés. Prévenir Ahmi avant une tâche lourde.
 
+## Déroulé standard (consignes d'Ahmi, vérifiées en test)
+
+1. **Se placer à la racine exacte du projet** (`Set-Location C:\chemin\projet`) : agy indexe le
+   dossier courant et lit automatiquement `.agents/AGENTS.md` à la racine (vérifié : une règle
+   écrite dedans est appliquée sans être répétée dans le prompt). Jamais depuis `C:\`, `~` ou `/`.
+2. **`.antigravityignore`** : s'il manque à la racine, le créer avant le premier appel :
+   ```text
+   node_modules/
+   .git/
+   .venv/
+   venv/
+   dist/
+   build/
+   .next/
+   __pycache__/
+   *.log
+   *.lock
+   ```
+   Mesure sur un projet Node qui a déjà un `.gitignore` : pas de gain sur un appel court
+   (6,5 s sans, 7,3 s avec). Utile surtout pour un dossier sans `.gitignore` ou pour des
+   recherches dans l'arborescence. Ça ne coûte rien, donc on le garde.
+3. **`agy usage`** avant une série de tâches lourdes ou après une erreur de limite (ne consomme rien).
+4. **Toujours `-p` / `--print`** (ou le prompt sur stdin) : `agy` seul ouvre l'interface
+   interactive et bloque le terminal.
+5. **Premier appel en `--output-format json`** : tout le contexte, les contraintes et les fichiers
+   ciblés avec `@chemin/fichier` (vérifié : `@src/cfg.ts` est lu directement) dans ce premier prompt.
+   Garder le `conversation_id` du JSON.
+6. **Appels suivants : `--conversation <id>`** (alias `-r`) sans répéter le contexte. Éviter `-c`
+   (« dernière conversation ») si plusieurs tâches tournent en parallèle. Remettre
+   `--output-format json` seulement pour suivre les tokens ou diagnostiquer un échec.
+7. **Temps et effort** : un appel court prend 4 à 13 s ici (pas 15 à 60 s), une vraie tâche
+   bien plus ; prévoir `--print-timeout 180s` ou plus. **L'unité est obligatoire** :
+   `--print-timeout 180` est refusé (`missing unit in duration`, code 2).
+   `--effort low|medium` ne marche qu'avec un ID de modèle **sans suffixe**
+   (`--model gemini-4-neon --effort low`) ; avec `gemini-4-neon-low` ou sans `--model`
+   (Orchestrator par défaut), agy renvoie une erreur.
+
+### Permissions en mode `-p` (vérifié avec un réglage strict `toolPermission: request-review`)
+
+| Mode | Écrit des fichiers | Lance des commandes |
+|---|---|---|
+| `--mode plan` | non (plan dans `~/.gemini/antigravity-cli/brain/<id>/`) | non |
+| `--mode accept-edits` | oui | **non** : refus automatique (« headless mode cannot prompt ») |
+| `--mode accept-edits --dangerously-skip-permissions` | oui | oui |
+| sans `--mode` | oui | oui (constaté même avec le réglage strict) |
+
+Avec les réglages actuels d'Ahmi (`toolPermission: always-proceed`), tout passe sans flag
+supplémentaire. Alternative plus fine que `--dangerously-skip-permissions` : une règle
+`permissions.allow` dans les réglages, par ex. `command(<cible>)` (suggérée par agy lui-même).
+N'utiliser `--dangerously-skip-permissions` que si Ahmi le demande ou dans un dossier jetable.
+
 ## Comment l'appeler
 
 Depuis Claude, agy tourne sur le PC Windows d'Ahmi via le MCP shell (`shell__run_command`, PowerShell 5.1)
@@ -112,23 +163,21 @@ Ou le script `C:\Users\Ahmi\Documents\agy-subagent-skill\skills\agy-subagent\scr
 | `--mode plan` | Ne modifie rien : écrit un plan dans `~/.gemini/antigravity-cli/brain/<id>/implementation_plan.md` et demande confirmation |
 | `--sandbox` | Terminal restreint, **sans réseau** (curl échoue) : pour du code non fiable |
 | `--add-dir <dossier>` | Donner accès à un dossier hors du dossier courant (répétable) |
-| `--print-timeout 300s` | Limite ; au dépassement : code de sortie **3**, `finished_reason: print_timeout`, réponse partielle |
+| `--print-timeout 300s` | Limite (unité obligatoire) ; au dépassement : code de sortie **3**, `finished_reason: print_timeout`, réponse partielle |
 | `--settings fichier.json` | Réglages pour cette session seulement (ex. `{"toolPermission":"request-review"}`) |
 | `--project`, `--remote-agent` | Projets et agents distants Antigravity |
 
 Codes de sortie observés : 0 succès, 1 erreur (modèle inconnu, effort invalide…), 2 argument
 invalide, 3 timeout.
 
-**Permissions** : en mode `-p`, les réglages d'Ahmi (`toolPermission: always-proceed`) font que
-l'agent **écrit des fichiers et lance des commandes sans demander**, même avec `request-review`.
-Donc : toujours fixer le dossier de travail, utiliser `--mode plan` pour une analyse sans
-modification, `--sandbox` pour isoler le réseau, et ne jamais le lancer dans un dossier sensible
-(dossiers de clés ou d'identifiants, `~/.ssh`, racine du disque) sans raison.
+**Permissions** : voir le tableau du déroulé standard. Toujours fixer le dossier de travail,
+`--mode plan` pour une analyse sans modification, `--sandbox` pour couper le réseau, et ne jamais
+lancer agy dans un dossier de clés ou d'identifiants, `~/.ssh` ou la racine du disque.
 
 ## Capacités vérifiées (08/12/2026)
 
 Réponse texte, JSON, JSON validé par schéma, streaming, multi-tours stdin, reprise de
-conversation, lecture/écriture de fichiers et exécution de commandes (création et exécution d'un
+conversation, `@fichier`, lecture auto de `.agents/AGENTS.md`, lecture/écriture de fichiers et exécution de commandes (création et exécution d'un
 script Python), recherche web avec source, accès à un dossier ajouté, mode plan sans écriture,
 sandbox sans réseau, sous-agent `invoke_subagent`, création d'image, Claude Opus 5.5 et Sonnet 5.5.
 Outils exposés à l'agent : fichiers, `run_command`, `search_web`, `read_url_content`, navigateur
